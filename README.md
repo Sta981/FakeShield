@@ -1,4 +1,4 @@
-# 🩺 FraudSurgeon — WhatsApp Fraud Detection Bot
+# 🩺 FakeShield — WhatsApp Fraud Detection Bot
 
 Forward any suspicious WhatsApp message to this bot and it will analyze it for scam patterns in real-time.
 
