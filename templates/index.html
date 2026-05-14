@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudSurgeon — WhatsApp Fraud Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --beige:       #F5F0E8;
+    --beige-dark:  #EAE2D0;
+    --beige-deep:  #D9CEBC;
+    --olive:       #5C6B3A;
+    --olive-light: #7A8C4E;
+    --olive-dark:  #3E4A27;
+    --olive-muted: #A8B484;
+    --brown:       #7A6245;
+    --text:        #2A2018;
+    --text-mid:    #5A4E3A;
+    --text-soft:   #8A7D6A;
+    --red:         #C0392B;
+    --yellow:      #D4A017;
+    --green:       #4A7A3A;
+    --white:       #FDFAF4;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--beige);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* ── Noise texture overlay ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 4rem;
+    background: rgba(245,240,232,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--beige-deep);
+  }
+
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--olive-dark);
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .nav-logo span { color: var(--olive-light); }
+
+  .nav-links {
+    display: flex;
+    gap: 2.5rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-mid);
+    text-decoration: none;
+    letter-spacing: 0.03em;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--olive); }
+
+  .nav-cta {
+    background: var(--olive);
+    color: var(--white) !important;
+    padding: 0.5rem 1.25rem;
+    border-radius: 2rem;
+    font-size: 0.875rem !important;
+  }
+
+  .nav-cta:hover { background: var(--olive-dark); color: var(--white) !important; }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 4rem;
+    padding: 8rem 4rem 4rem;
+    position: relative;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--olive-dark);
+    color: var(--olive-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.4rem 1rem;
+    border-radius: 2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--olive-muted);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.5; transform: scale(1.4); }
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.8rem, 5vw, 4.2rem);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--olive);
+  }
+
+  .hero-sub {
+    font-size: 1.05rem;
+    color: var(--text-mid);
+    line-height: 1.7;
+    max-width: 460px;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--olive);
+    color: var(--white);
+    padding: 0.85rem 2rem;
+    border-radius: 3rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.01em;
+  }
+
+  .btn-primary:hover {
+    background: var(--olive-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(60,74,39,0.25);
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: transparent;
+    color: var(--text-mid);
+    padding: 0.85rem 1.5rem;
+    border-radius: 3rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    border: 1.5px solid var(--beige-deep);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--olive-muted);
+    color: var(--olive);
+  }
+
+  /* ── HERO PHONE MOCKUP ── */
+  .hero-visual {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+  }
+
+  .phone-frame {
+    width: 280px;
+    background: #1A1A1A;
+    border-radius: 40px;
+    padding: 12px;
+    box-shadow:
+      0 40px 80px rgba(0,0,0,0.25),
+      0 0 0 1px rgba(255,255,255,0.08);
+    position: relative;
+    z-index: 2;
+    animation: float 4s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-12px); }
+  }
+
+  .phone-screen {
+    background: #111B21;
+    border-radius: 30px;
+    overflow: hidden;
+    min-height: 520px;
+  }
+
+  .wa-header {
+    background: #1F2C34;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #2A3942;
+  }
+
+  .wa-avatar {
+    width: 38px; height: 38px;
+    background: var(--olive);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .wa-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #E9EDEF;
+    font-family: sans-serif;
+  }
+
+  .wa-status {
+    font-size: 11px;
+    color: #8696A0;
+    font-family: sans-serif;
+  }
+
+  .wa-body {
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .wa-msg {
+    max-width: 85%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-family: sans-serif;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .wa-msg.sent {
+    background: #005C4B;
+    color: #E9EDEF;
+    align-self: flex-end;
+    border-radius: 8px 8px 2px 8px;
+  }
+
+  .wa-msg.received {
+    background: #1F2C34;
+    color: #E9EDEF;
+    align-self: flex-start;
+    border-radius: 8px 8px 8px 2px;
+  }
+
+  .wa-msg .verdict-badge {
+    display: inline-block;
+    background: #C0392B;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    margin-bottom: 4px;
+    letter-spacing: 0.05em;
+  }
+
+  .wa-msg .score {
+    color: #FF6B6B;
+    font-weight: 700;
+  }
+
+  .wa-msg .flag { display: block; margin: 2px 0; font-size: 11px; }
+
+  /* Decorative blobs */
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .blob-1 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(92,107,58,0.15), transparent);
+    top: 10%; right: -5%;
+  }
+
+  .blob-2 {
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(122,98,69,0.12), transparent);
+    bottom: 15%; right: 10%;
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    background: var(--olive-dark);
+    padding: 1.5rem 4rem;
+    display: flex;
+    justify-content: center;
+    gap: 5rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .stat-item {
+    text-align: center;
+    color: var(--white);
+  }
+
+  .stat-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--olive-muted);
+    display: block;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.5);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+    display: block;
+  }
+
+  /* ── HOW IT WORKS ── */
+  .section {
+    padding: 6rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .section-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--olive);
+    margin-bottom: 0.75rem;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 3.5vw, 2.8rem);
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin-bottom: 1rem;
+  }
+
+  .section-sub {
+    font-size: 1rem;
+    color: var(--text-mid);
+    line-height: 1.7;
+    max-width: 520px;
+    font-weight: 300;
+    margin-bottom: 3rem;
+  }
+
+  /* steps */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    margin-top: 3rem;
+  }
+
+  .step-card {
+    background: var(--white);
+    border: 1px solid var(--beige-deep);
+    border-radius: 16px;
+    padding: 2rem;
+    position: relative;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .step-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(92,107,58,0.12);
+  }
+
+  .step-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: var(--beige-deep);
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+
+  .step-icon {
+    font-size: 1.75rem;
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+
+  .step-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+  }
+
+  .step-card p {
+    font-size: 0.9rem;
+    color: var(--text-soft);
+    line-height: 1.6;
+  }
+
+  /* ── DETECTION CATEGORIES ── */
+  .categories-section {
+    background: var(--beige-dark);
+    padding: 6rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .cats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-top: 3rem;
+  }
+
+  .cat-card {
+    background: var(--white);
+    border: 1px solid var(--beige-deep);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.2s;
+    cursor: default;
+  }
+
+  .cat-card:hover {
+    border-color: var(--olive-muted);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(92,107,58,0.1);
+  }
+
+  .cat-emoji { font-size: 1.75rem; display: block; margin-bottom: 0.75rem; }
+
+  .cat-card h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+  }
+
+  .cat-card p {
+    font-size: 0.8rem;
+    color: var(--text-soft);
+    line-height: 1.5;
+  }
+
+  /* ── LIVE ANALYZER ── */
+  .analyzer-section {
+    padding: 6rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .analyzer-wrapper {
+    max-width: 800px;
+    margin: 3rem auto 0;
+    background: var(--white);
+    border: 1px solid var(--beige-deep);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.06);
+  }
+
+  .analyzer-top {
+    background: var(--olive-dark);
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .analyzer-top h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--white);
+    font-weight: 600;
+  }
+
+  .analyzer-body { padding: 2rem; }
+
+  .analyzer-textarea {
+    width: 100%;
+    min-height: 140px;
+    border: 1.5px solid var(--beige-deep);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    color: var(--text);
+    background: var(--beige);
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+
+  .analyzer-textarea:focus { border-color: var(--olive-muted); }
+  .analyzer-textarea::placeholder { color: var(--text-soft); }
+
+  .analyzer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1rem;
+  }
+
+  .char-count { font-size: 0.8rem; color: var(--text-soft); }
+
+  .analyze-btn {
+    background: var(--olive);
+    color: var(--white);
+    border: none;
+    padding: 0.75rem 2rem;
+    border-radius: 2rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .analyze-btn:hover {
+    background: var(--olive-dark);
+    transform: translateY(-1px);
+  }
+
+  .analyze-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  /* result */
+  .result-box {
+    margin-top: 1.5rem;
+    border: 1.5px solid var(--beige-deep);
+    border-radius: 12px;
+    overflow: hidden;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-header {
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .result-header.scam       { background: #FEF0EE; border-bottom: 1px solid #FADBD8; }
+  .result-header.suspicious { background: #FEFAEE; border-bottom: 1px solid #FAF0C8; }
+  .result-header.safe       { background: #F0FAF2; border-bottom: 1px solid #C8EED2; }
+
+  .result-verdict {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  .result-verdict.scam       { color: var(--red); }
+  .result-verdict.suspicious { color: var(--yellow); }
+  .result-verdict.safe       { color: var(--green); }
+
+  .result-score {
+    font-size: 0.85rem;
+    color: var(--text-soft);
+    font-weight: 500;
+  }
+
+  .result-body { padding: 1.25rem 1.5rem; background: var(--white); }
+
+  .flags-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .flag-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: #FEF0EE;
+    border: 1px solid #FADBD8;
+    color: var(--red);
+    padding: 0.3rem 0.75rem;
+    border-radius: 2rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  .flag-tag.warn {
+    background: #FEFAEE;
+    border-color: #FAF0C8;
+    color: #8A6500;
+  }
+
+  .result-advice {
+    font-size: 0.875rem;
+    color: var(--text-mid);
+    line-height: 1.6;
+  }
+
+  .meter-bar {
+    height: 6px;
+    background: var(--beige-deep);
+    border-radius: 3px;
+    margin: 1rem 0 0.5rem;
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+
+  /* ── WHATSAPP CTA ── */
+  .wa-section {
+    background: var(--olive-dark);
+    padding: 5rem 4rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .wa-section::before {
+    content: '🩺';
+    font-size: 20rem;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0.03;
+    pointer-events: none;
+  }
+
+  .wa-section h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+  }
+
+  .wa-section p {
+    color: rgba(255,255,255,0.6);
+    font-size: 1rem;
+    margin-bottom: 2rem;
+    font-weight: 300;
+  }
+
+  .wa-number-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 1rem 2rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+  }
+
+  .wa-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: var(--olive-muted);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.6);
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .copy-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--olive-dark);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding: 2rem 4rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.5);
+  }
+
+  .footer-text {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.3);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 6rem 1.5rem 3rem; gap: 3rem; }
+    .hero-visual { order: -1; }
+    .phone-frame { width: 220px; }
+    .stats-bar { gap: 2rem; padding: 1.5rem 2rem; flex-wrap: wrap; }
+    .section, .analyzer-section { padding: 4rem 1.5rem; }
+    .categories-section { padding: 4rem 1.5rem; }
+    .steps { grid-template-columns: 1fr; }
+    .cats-grid { grid-template-columns: repeat(2, 1fr); }
+    .wa-section { padding: 4rem 1.5rem; }
+    footer { padding: 1.5rem; flex-direction: column; gap: 0.5rem; text-align: center; }
+    .analyzer-body { padding: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Fraud<span>Surgeon</span></div>
+  <ul class="nav-links">
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#detect">Detection</a></li>
+    <li><a href="#analyzer">Try it</a></li>
+    <li><a href="#whatsapp" class="nav-cta">Use on WhatsApp</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="blob blob-1"></div>
+  <div class="hero-content">
+    <div class="hero-badge">Pakistan's First WhatsApp Fraud Detector</div>
+    <h1>We Dissect<br>Fraud So<br><em>You Don't Fall For It</em></h1>
+    <p class="hero-sub">
+      Forward any suspicious WhatsApp message to FraudSurgeon.
+      Our AI analyzes it in seconds exposing every manipulation tactic used against you.
+    </p>
+    <div class="hero-actions">
+      <a href="#whatsapp" class="btn-primary">🟢 Try on WhatsApp</a>
+      <a href="#analyzer" class="btn-ghost">Test it here ↓</a>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="blob blob-2"></div>
+    <div class="phone-frame">
+      <div class="phone-screen">
+        <div class="wa-header">
+          <div class="wa-avatar"></div>
+          <div>
+            <div class="wa-name">FraudSurgeon</div>
+            <div class="wa-status">online</div>
+          </div>
+        </div>
+        <div class="wa-body">
+          <div class="wa-msg sent">Congratulations! You won Rs 50,000. Click bit.ly/claim now! Send CNIC. Offer expires in 24 hours!</div>
+          <div class="wa-msg received">
+            <span class="verdict-badge">⚠️ SCAM</span><br>
+            <span class="score">Risk Score: 100/100</span><br>
+            <span class="flag">🎰 Prize / Lottery Lure</span>
+            <span class="flag">⏰ Urgency Pressure</span>
+            <span class="flag">🔗 Suspicious Link</span>
+            <span class="flag">🪪 CNIC Harvesting</span>
+            <br><b>Block this number immediately.</b>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <span class="stat-number">8</span>
+    <span class="stat-label">Fraud Categories</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-number">100+</span>
+    <span class="stat-label">Scam Patterns</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-number">&lt;2s</span>
+    <span class="stat-label">Analysis Time</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-number">Free</span>
+    <span class="stat-label">Always</span>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div class="section-label">How it works</div>
+  <h2 class="section-title">Three steps to safety</h2>
+  <p class="section-sub">No app download. No signup. Just forward the suspicious message and get an instant verdict.</p>
+
+  <div class="steps">
+    <div class="step-card">
+      <div class="step-num">01</div>
+      <span class="step-icon">📩</span>
+      <h3>Forward the message</h3>
+      <p>Got a suspicious prize, job offer, or investment pitch? Copy it and send it to our WhatsApp number.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">02</div>
+      <span class="step-icon">🔬</span>
+      <h3>We analyze it</h3>
+      <p>Our NLP engine scans for 100+ fraud patterns across 8 categories — from lottery lures to CNIC harvesting.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">03</div>
+      <span class="step-icon">🛡️</span>
+      <h3>Get your verdict</h3>
+      <p>Receive a detailed breakdown: risk score, red flags found, and exactly what to do next.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="categories-section" id="detect">
+  <div class="section-label">What we detect</div>
+  <h2 class="section-title">8 Fraud Categories</h2>
+  <p class="section-sub">Every scam uses psychological manipulation. We've mapped them all.</p>
+
+  <div class="cats-grid">
+    <div class="cat-card">
+      <span class="cat-emoji">🎰</span>
+      <h4>Prize / Lottery Lure</h4>
+      <p>Fake lucky draws, prize claims, mubarak messages designed to steal your info.</p>
+    </div>
+    <div class="cat-card">
+      <span class="cat-emoji">💸</span>
+      <h4>Money / Earning Bait</h4>
+      <p>Ghar baithe earning, daily income schemes, investment doubling traps.</p>
+    </div>
+    <div class="cat-card">
+      <span class="cat-emoji">⏰</span>
+      <h4>Urgency Pressure</h4>
+      <p>"24 hours only", "jaldi karo" — artificial deadlines to stop you from thinking.</p>
+    </div>
+    <div class="cat-card">
+      <span class="cat-emoji">🔗</span>
+      <h4>Suspicious Links</h4>
+      <p>Shortened URLs (bit.ly, tinyurl) designed to hide the real destination.</p>
+    </div>
+    <div class="cat-card">
+      <span class="cat-emoji">🪪</span>
+      <h4>Info Harvesting</h4>
+      <p>Requests for CNIC, OTP, ATM PIN, bank account, or selfie with ID card.</p>
+    </div>
+    <div class="cat-card">
+      <span class="cat-emoji">💼</span>
+      <h4>Job Scams</h4>
+      <p>Fake work-from-home typing jobs that demand a "registration fee" upfront.</p>
+    </div>
+    <div class="cat-card">
+      <span class="cat-emoji">🎭</span>
+      <h4>Impersonation</h4>
+      <p>Fake JazzCash teams, NADRA officials, WhatsApp support, or bank helplines.</p>
+    </div>
+    <div class="cat-card">
+      <span class="cat-emoji">🔄</span>
+      <h4>Forward Chain Bait</h4>
+      <p>"Sabko bhejo" messages engineered to spread misinformation virally.</p>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE ANALYZER -->
+<section class="analyzer-section" id="analyzer">
+  <div style="text-align:center;">
+    <div class="section-label">Live Demo</div>
+    <h2 class="section-title">Test Any Message</h2>
+    <p class="section-sub" style="margin:0 auto 0;">Paste a suspicious message below and see FraudSurgeon analyze it in real time.</p>
+  </div>
+
+  <div class="analyzer-wrapper">
+    <div class="analyzer-top">
+      <span style="font-size:1.2rem"></span>
+      <h3>FraudSurgeon Analyzer</h3>
+    </div>
+    <div class="analyzer-body">
+      <textarea class="analyzer-textarea" id="msgInput" placeholder="Paste any suspicious WhatsApp message here...&#10;&#10;Example: Congratulations! You have won Rs 50,000 in lucky draw. Click bit.ly/claim to collect. Send your CNIC immediately. Offer expires in 24 hours!" oninput="updateCount()"></textarea>
+      <div class="analyzer-row">
+        <span class="char-count" id="charCount">0 characters</span>
+        <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">
+          <span></span> Analyze Message
+        </button>
+      </div>
+
+      <div class="result-box" id="resultBox">
+        <div class="result-header" id="resultHeader">
+          <div>
+            <div class="result-verdict" id="resultVerdict"></div>
+            <div class="result-score" id="resultScore"></div>
+          </div>
+          <span id="resultMeter" style="font-size:1.4rem"></span>
+        </div>
+        <div class="result-body">
+          <div class="meter-bar"><div class="meter-fill" id="meterFill"></div></div>
+          <div class="flags-list" id="flagsList"></div>
+          <div class="result-advice" id="resultAdvice"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHATSAPP CTA -->
+<section class="wa-section" id="whatsapp">
+  <h2>Use FraudSurgeon on<br>Your Real WhatsApp</h2>
+  <p>Save the number. Forward any suspicious message. Stay safe.</p>
+
+  <div class="wa-number-box">
+    <span style="font-size:1.5rem">📱</span>
+    <span class="wa-number" id="waNum">+1 (415) 523-8886</span>
+    <button class="copy-btn" onclick="copyNumber()">Copy</button>
+  </div>
+
+  <br>
+
+  <div style="color:rgba(255,255,255,0.4); font-size:0.8rem; margin-top:1rem;">
+    First send: <strong style="color:rgba(255,255,255,0.6)">join wide-noon</strong> to activate the bot
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">FraudSurgeon</div>
+  <div class="footer-text">Built By Syed - AI Engineer</div>
+</footer>
+
+<script>
+  // ── Fraud Patterns (mirrors Python logic) ──
+  const CATEGORIES = [
+    { name: "Prize / Lottery Lure",     emoji: "🎰", weight: 25,
+      patterns: [/won\b/i,/winner/i,/congratul/i,/prize/i,/reward/i,/lucky/i,/selected/i,/mubarak/i,/jeeta/i,/inaam/i,/inam/i,/gift\s*card/i,/lottery/i,/lucky\s*draw/i,/draw\s*winner/i] },
+    { name: "Money / Earning Bait",     emoji: "💸", weight: 22,
+      patterns: [/rs\.?\s*\d+/i,/pkr\s*\d+/i,/\$\d+/i,/lakh/i,/crore/i,/earn\s*(upto|up to|\d)/i,/daily\s*income/i,/per\s*day\s*(earn|income)/i,/double\s*your/i,/passive\s*income/i,/ghar\s*baithe/i,/online\s*earning/i,/easy\s*money/i,/paise\s*kamao/i] },
+    { name: "Urgency Pressure",         emoji: "⏰", weight: 18,
+      patterns: [/act\s*now/i,/limited\s*time/i,/hurry/i,/expire/i,/24\s*hour/i,/48\s*hour/i,/today\s*only/i,/last\s*chance/i,/don.?t\s*miss/i,/immediately/i,/urgent/i,/jaldi/i,/sirf\s*aaj/i,/offer\s*ends/i,/deadline/i] },
+    { name: "Suspicious Link",          emoji: "🔗", weight: 20,
+      patterns: [/bit\.ly/i,/tinyurl\.com/i,/t\.co\//i,/goo\.gl/i,/cutt\.ly/i,/rb\.gy/i,/click\s*here/i,/tap\s*here/i,/visit\s*link/i,/yahan\s*click/i] },
+    { name: "Personal Info Harvesting", emoji: "🪪", weight: 30,
+      patterns: [/cnic/i,/otp\b/i,/one.time.password/i,/atm\s*pin/i,/bank\s*account/i,/credit\s*card/i,/debit\s*card/i,/card\s*number/i,/password\s*(send|share|batao)/i,/selfie\s*(with|holding)/i] },
+    { name: "Job Scam",                 emoji: "💼", weight: 22,
+      patterns: [/part.time\s*job/i,/work\s*from\s*home/i,/no\s*experience/i,/typing\s*job/i,/data\s*entry\s*job/i,/ad\s*posting/i,/copy\s*paste\s*job/i,/registration\s*fee/i,/training\s*fee/i,/job\s*guarantee/i,/100%\s*genuine/i] },
+    { name: "Impersonation",            emoji: "🎭", weight: 28,
+      patterns: [/jazz\s*cash\s*(team|official|helpline)/i,/easypaisa\s*(team|official)/i,/pta\s*(pakistan|notice)/i,/government\s*of\s*pakistan/i,/nadra\s*(official|alert)/i,/whatsapp\s*(team|official|support)/i,/facebook\s*(team|official)/i] },
+    { name: "Forward Chain Bait",       emoji: "🔄", weight: 10,
+      patterns: [/forward\s*(this|it)\s*(all|everyone|\d+)/i,/share\s*(karo|with\s*everyone)/i,/aage\s*(bhejo|send\s*karo)/i,/viral\s*karo/i,/sabko\s*bhejo/i,/send\s*to\s*(all|everyone)/i] },
+  ];
+
+  function detectFraud(text) {
+    const found = [];
+    let score = 0;
+    CATEGORIES.forEach(cat => {
+      const hits = cat.patterns.filter(p => p.test(text)).length;
+      if (hits > 0) {
+        found.push({ name: cat.name, emoji: cat.emoji });
+        score += Math.min(cat.weight * hits, cat.weight * 2);
+      }
+    });
+    score = Math.min(score, 100);
+    let verdict, cls;
+    if      (score >= 60) { verdict = "⚠️ SCAM";          cls = "scam"; }
+    else if (score >= 35) { verdict = "🟡 SUSPICIOUS";     cls = "suspicious"; }
+    else if (score >= 15) { verdict = "⚠️ POSSIBLY UNSAFE"; cls = "suspicious"; }
+    else                  { verdict = "✅ LOOKS SAFE";      cls = "safe"; }
+    return { score, verdict, cls, flags: found };
+  }
+
+  function updateCount() {
+    const v = document.getElementById('msgInput').value;
+    document.getElementById('charCount').textContent = v.length + ' characters';
+  }
+
+  function analyze() {
+    const text = document.getElementById('msgInput').value.trim();
+    if (!text) { alert('Please paste a message first.'); return; }
+
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳</span> Analyzing...';
+
+    setTimeout(() => {
+      const r = detectFraud(text);
+
+      // header
+      const header = document.getElementById('resultHeader');
+      header.className = 'result-header ' + r.cls;
+
+      const vEl = document.getElementById('resultVerdict');
+      vEl.textContent = r.verdict;
+      vEl.className = 'result-verdict ' + r.cls;
+
+      document.getElementById('resultScore').textContent = `Risk Score: ${r.score}/100`;
+      document.getElementById('resultMeter').textContent = r.score >= 60 ? '🔴🔴🔴🔴🔴' : r.score >= 35 ? '🟡🟡🟡⚪⚪' : '🟢🟢🟢🟢🟢';
+
+      // meter bar
+      const fill = document.getElementById('meterFill');
+      fill.style.width = r.score + '%';
+      fill.style.background = r.score >= 60 ? '#C0392B' : r.score >= 35 ? '#D4A017' : '#4A7A3A';
+
+      // flags
+      const flagsEl = document.getElementById('flagsList');
+      flagsEl.innerHTML = r.flags.length
+        ? r.flags.map(f => `<span class="flag-tag ${r.cls === 'safe' ? '' : r.cls === 'suspicious' ? 'warn' : ''}">${f.emoji} ${f.name}</span>`).join('')
+        : '<span style="color:var(--text-soft);font-size:.85rem">No fraud patterns detected.</span>';
+
+      // advice
+      const advEl = document.getElementById('resultAdvice');
+      if (r.cls === 'scam') {
+        advEl.innerHTML = '<strong>DO NOT</strong> click any links, share CNIC/OTP/bank details, or send money. Block and report this number immediately.';
+      } else if (r.cls === 'suspicious') {
+        advEl.innerHTML = 'Be careful. Verify the sender\'s identity through official channels before taking any action.';
+      } else {
+        advEl.innerHTML = 'No major fraud patterns found. Still — never share your OTP, ATM PIN, or CNIC with anyone.';
+      }
+
+      document.getElementById('resultBox').style.display = 'block';
+      btn.disabled = false;
+      btn.innerHTML = '<span>🔬</span> Analyze Message';
+    }, 700);
+  }
+
+  function copyNumber() {
+    navigator.clipboard.writeText('+14155238886');
+    const btn = event.target;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  }
+
+  // Enter key shortcut
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 'Enter') analyze();
+  });
+</script>
+</body>
+</html>
